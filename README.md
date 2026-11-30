@@ -30,7 +30,7 @@ S_event is the share of months inside drought events. S_month is the share of mo
 - **Every month of the year has more drought months than the 6.7 % expected in the baseline**, so 1996–2025 was drier than normal.
 - **The dry season does not show a higher drought share** than the growing season.
 
-<!---![Drought share by SPEI-6 end month](results/figures/drought_indicators/SPEI-6_below_-1.5_min_3_months_by_calendar_month.png)-->
+![Drought share by SPEI-6 end month](results/figures/drought_indicators/SPEI-6_below_-1.5_min_3_months_by_calendar_month.png)
 
 - **No desert artefacts in GDO:**
   - All 1,126 pixels have valid values in all 360 months ([map](results/figures/qa/SPEI-6_valid_month_count.png)).
