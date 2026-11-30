@@ -11,4 +11,5 @@ rasterio==1.5.2
 requests==2.34.2
 rioxarray==0.25.1
 scipy==1.18.1
+shapely==2.2.0
 xarray==2026.9.0
