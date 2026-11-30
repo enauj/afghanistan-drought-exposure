@@ -1,0 +1,12 @@
+# Data is not tracked in git; see data/README.md for where to get it
+data/*
+!data/README.md
+
+# common junk
+__pycache__/
+.ipynb_checkpoints/
+.Rhistory
+.RData
+*.aux.xml
+.DS_Store
+Thumbs.db
