@@ -11,10 +11,10 @@ Drought hazard and exposure indicators per ADM2 district for the HeiGIT Afghanis
 
 ### Hazard
 
-| Run | Mean S_event (range) | Mean S_month (range) | Events per pixel, mean (range) |
-|---|---|---|---|
-| All months (Myanmar method) | 7.3 % (1.1–15.6 %) | 9.9 % (4.4–16.7 %) | 5.3 (1–9) |
-| End months Mar–Jun only | 7.9 % (0.0–15.8 %) | 10.1 % (2.5–16.7 %) | 3.7 (0–7) |
+| Run                         | Mean S_event (range) | Mean S_month (range) | Events per pixel, mean (range) |
+|-----------------------------|----------------------|----------------------|--------------------------------|
+| All months (Myanmar method) | 7.3 % (1.1–15.6 %)   | 9.9 % (4.4–16.7 %)   | 5.3 (1–9)                      |
+| End months Mar–Jun only     | 7.9 % (0.0–15.8 %)   | 10.1 % (2.5–16.7 %)  | 3.7 (0–7)                      |
 
 S_event is the share of months inside drought events. S_month is the share of months with SPEI-6 ≤ −1.5.
 
@@ -30,7 +30,7 @@ S_event is the share of months inside drought events. S_month is the share of mo
 - **Every month of the year has more drought months than the 6.7 % expected in the baseline**, so 1996–2025 was drier than normal.
 - **The dry season does not show a higher drought share** than the growing season.
 
-![Drought share by SPEI-6 end month](results/figures/drought_indicators/SPEI-6_below_-1.5_min_3_months_by_calendar_month.png)
+<!---![Drought share by SPEI-6 end month](results/figures/drought_indicators/SPEI-6_below_-1.5_min_3_months_by_calendar_month.png)-->
 
 - **No desert artefacts in GDO:**
   - All 1,126 pixels have valid values in all 360 months ([map](results/figures/qa/SPEI-6_valid_month_count.png)).
@@ -62,11 +62,11 @@ The reason is that SPEI measures anomalies against each pixel's own climate (is 
 
 Each monthly SPEI-6 value describes the water balance of the **6 months up to and including that month**. The value for June covers January–June, the value for September covers April–September. Filtering by end month therefore selects which 6-month windows are counted, not which months it rained in.
 
-| End months | Windows covered | What they describe |
-|---|---|---|
-| Mar–Jun | Oct–Mar to Jan–Jun | Winter and spring precipitation (most of Afghanistan's rain and snow falls Oct–May). This decides the rainfed wheat harvest (Apr–Jul) and spring pasture growth. |
-| Jul–Nov | Feb–Jul to Jun–Nov | Mostly near-rainless summer months. The anomaly is driven mainly by heat and evaporation and by tiny absolute differences in rain. Summer crops are irrigated with snowmelt, which SPEI does not capture. |
-| Dec–Feb | Jul–Dec to Sep–Feb | Autumn sowing conditions and early snowpack (optional sensitivity run, Dec–Jun). |
+| End months | Windows covered    | What they describe                                                                                                                                                                                        |
+|------------|--------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Mar–Jun    | Oct–Mar to Jan–Jun | Winter and spring precipitation (most of Afghanistan's rain and snow falls Oct–May). This decides the rainfed wheat harvest (Apr–Jul) and spring pasture growth.                                          |
+| Jul–Nov    | Feb–Jul to Jun–Nov | Mostly near-rainless summer months. The anomaly is driven mainly by heat and evaporation and by tiny absolute differences in rain. Summer crops are irrigated with snowmelt, which SPEI does not capture. |
+| Dec–Feb    | Jul–Dec to Sep–Feb | Autumn sowing conditions and early snowpack (optional sensitivity run, Dec–Jun).                                                                                                                          |
 
 **Herding is still covered.** Dry months matter for herders: fodder shortages show up in Jul–Sep of drought years. But they are caused by poor pasture growth in Mar–Jun, which the windows ending in May and June measure. A window ending in September mostly measures summer heat in months without rain.
 
@@ -91,23 +91,23 @@ pip install -r requirements.txt
 
 Input data is not tracked in git. See [data/README.md](data/README.md).
 
-| Input | Path |
-|---|---|
+| Input                                   | Path                                                                                                                                                           |
+|-----------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | GDO SPEI-6, 360 global monthly GeoTIFFs | `data/input/SPEI-6/` (deleted after clipping; re-download from the [GDO portal](https://drought.emergency.copernicus.eu/tumbo/gdo/download/) to rerun step 01) |
-| OCHA COD-AB admin boundaries (v04) | `data/input/admin_boundaries/afg_admin_boundaries.shp/` |
-| Population grid | `data/input/population/` (to add) |
+| OCHA COD-AB admin boundaries (v04)      | `data/input/admin_boundaries/afg_admin_boundaries.shp/`                                                                                                        |
+| Population grid                         | `data/input/population/` (to add)                                                                                                                              |
 
 ## Workflow
 
 Run the scripts in order from the project root with the virtual environment active. Every script has `--help`.
 
-| Step | Script | What it does | Main outputs | Notes |
-|---|---|---|---|---|
-| 01 | [01_clip_spei6_gdo.py](scripts/01_clip_spei6_gdo.py) | Clips the global SPEI-6 rasters to Afghanistan; sets −inf cells to −3.0 and logs them | `data/interim/SPEI-6_AFG_clipped/` | [WIP note](documentation/WIP_documentation/01_clip_spei6_gdo.md) |
-| 02 | [02_qa_valid_month_count.py](scripts/02_qa_valid_month_count.py) | QA: valid months per pixel (does GDO mask desert pixels?) | `data/interim/qa/`, `results/figures/qa/` | All 1,126 pixels valid in all 360 months |
-| 03 | [03_qa_spei_above_threshold.py](scripts/03_qa_spei_above_threshold.py) | QA: mask of pixels with SPEI-6 > 3 (unstable fitting in deserts?) | `data/interim/qa/`, `results/figures/qa/` | 20 pixels in 5 months (2022, 2024), not in the deserts |
-| 04 | [04_drought_recurrence_event_share.py](scripts/04_drought_recurrence_event_share.py) | S_event, recurrence (S_month), event count, longest event; optional season filter (`--end-months 3-6`) | `data/interim/drought_indicators/<label>/`, `results/figures/drought_indicators/` | [WIP note](documentation/WIP_documentation/04_drought_recurrence_event_share.md) |
-| 05 | (planned) ADM2 aggregation | DPI, population per class, population-weighted S_event, pixel count per district | | Needs the population grid |
+| Step | Script                                                                               | What it does                                                                                           | Main outputs                                                                      | Notes                                                                            |
+|------|--------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------|----------------------------------------------------------------------------------|
+| 01   | [01_clip_spei6_gdo.py](scripts/01_clip_spei6_gdo.py)                                 | Clips the global SPEI-6 rasters to Afghanistan; sets −inf cells to −3.0 and logs them                  | `data/interim/SPEI-6_AFG_clipped/`                                                | [WIP note](documentation/WIP_documentation/01_clip_spei6_gdo.md)                 |
+| 02   | [02_qa_valid_month_count.py](scripts/02_qa_valid_month_count.py)                     | QA: valid months per pixel (does GDO mask desert pixels?)                                              | `data/interim/qa/`, `results/figures/qa/`                                         | All 1,126 pixels valid in all 360 months                                         |
+| 03   | [03_qa_spei_above_threshold.py](scripts/03_qa_spei_above_threshold.py)               | QA: mask of pixels with SPEI-6 > 3 (unstable fitting in deserts?)                                      | `data/interim/qa/`, `results/figures/qa/`                                         | 20 pixels in 5 months (2022, 2024), not in the deserts                           |
+| 04   | [04_drought_recurrence_event_share.py](scripts/04_drought_recurrence_event_share.py) | S_event, recurrence (S_month), event count, longest event; optional season filter (`--end-months 3-6`) | `data/interim/drought_indicators/<label>/`, `results/figures/drought_indicators/` | [WIP note](documentation/WIP_documentation/04_drought_recurrence_event_share.md) |
+| 05   | (planned) ADM2 aggregation                                                           | DPI, population per class, population-weighted S_event, pixel count per district                       |                                                                                   | Needs the population grid                                                        |
 
 Examples:
 
@@ -123,13 +123,13 @@ python scripts/04_drought_recurrence_event_share.py --end-months 3-6   # Mar–J
 
 **Method notes** in [documentation/research/](documentation/research/):
 
-| Note | Content |
-|---|---|
-| [Predocumentation_Afghanistan_drought](documentation/research/Predocumentation_Afghanistan_drought.md) | Planned method, indicators, Afghanistan-specific issues, validation plan |
-| [Afghanistan Drought Exposure Index Feasibility Review](documentation/research/Afghanistan%20Drought%20Exposure%20Index%20Feasibility%20Review.md) | Dataset comparison (GDO, GMID, ERA5-Drought, CHIRPS, ASI) |
-| [Exposure calculation research](documentation/research/Exposure%20calculation%20research.md) | Population exposure (DPI), class problem, planned script 05 |
-| [Drought definition - anomaly vs aridity](documentation/research/Drought%20definition%20-%20anomaly%20vs%20aridity.md) | Why SPEI ignores absolute water amounts; aridity as a second hazard dimension |
-| [Afghanistan drought hazard](documentation/research/Afghanistan%20drought%20hazard.md), [Claudes CDI and alternatives comparison](documentation/research/Claudes%20CDI%20and%20alternatives%20comparison.md), [Dataset review approach](documentation/research/Dataset%20review%20approach%20-%20HeiGIT%20Risk%20Assessment.md) | Project overview, CDI comparison, general dataset review approach |
+| Note                                                                                                                                                                                                                                                                                                                            | Content                                                                       |
+|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------|
+| [Predocumentation_Afghanistan_drought](documentation/research/Predocumentation_Afghanistan_drought.md)                                                                                                                                                                                                                          | Planned method, indicators, Afghanistan-specific issues, validation plan      |
+| [Afghanistan Drought Exposure Index Feasibility Review](documentation/research/Afghanistan%20Drought%20Exposure%20Index%20Feasibility%20Review.md)                                                                                                                                                                              | Dataset comparison (GDO, GMID, ERA5-Drought, CHIRPS, ASI)                     |
+| [Exposure calculation research](documentation/research/Exposure%20calculation%20research.md)                                                                                                                                                                                                                                    | Population exposure (DPI), class problem, planned script 05                   |
+| [Drought definition - anomaly vs aridity](documentation/research/Drought%20definition%20-%20anomaly%20vs%20aridity.md)                                                                                                                                                                                                          | Why SPEI ignores absolute water amounts; aridity as a second hazard dimension |
+| [Afghanistan drought hazard](documentation/research/Afghanistan%20drought%20hazard.md), [Claudes CDI and alternatives comparison](documentation/research/Claudes%20CDI%20and%20alternatives%20comparison.md), [Dataset review approach](documentation/research/Dataset%20review%20approach%20-%20HeiGIT%20Risk%20Assessment.md) | Project overview, CDI comparison, general dataset review approach             |
 
 **Step notes** in [documentation/WIP_documentation/](documentation/WIP_documentation/): one note per processing step, with inputs, outputs, decisions and results.
 
