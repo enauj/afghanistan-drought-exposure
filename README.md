@@ -94,6 +94,8 @@ Input data is not tracked in git. See [data/README.md](data/README.md).
 | Input                                   | Path                                                                                                                                                           |
 |-----------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | GDO SPEI-6, 360 global monthly GeoTIFFs | `data/input/SPEI-6/` (deleted after clipping; re-download from the [GDO portal](https://drought.emergency.copernicus.eu/tumbo/gdo/download/) to rerun step 01) |
+| GMID SPEI-3 and SPEI-6 (best-fit, 0.1°, monthly, 1995–2024), Afghanistan bbox subsets | `data/input/GMID/bestfit/SPEI-03/`, `.../SPEI-06/` (downloaded from [CEDA](https://data.ceda.ac.uk/eidc/deposits01/f5ce92b0-03e8-4719-82ff-c62e6ebe927b) by step 00) |
+| Global Aridity Index v3.1 (annual), Afghanistan bbox | `data/input/aridity/ai_v31_yr_AFG.tif` (step 00b, from [figshare](https://doi.org/10.6084/m9.figshare.7504448)) |
 | OCHA COD-AB admin boundaries (v04)      | `data/input/admin_boundaries/afg_admin_boundaries.shp/`                                                                                                        |
 | Population grid                         | `data/input/population/` (to add)                                                                                                                              |
 
@@ -103,6 +105,10 @@ Run the scripts in order from the project root with the virtual environment acti
 
 | Step | Script                                                                               | What it does                                                                                           | Main outputs                                                                      | Notes                                                                            |
 |------|--------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------|----------------------------------------------------------------------------------|
+| 00   | [00_download_gmid_spei.py](scripts/00_download_gmid_spei.py)                         | Downloads GMID monthly SPEI (best-fit; SPEI-3 and SPEI-6, 1995–2024), checks MD5, keeps the Afghanistan bbox | `data/input/GMID/<version>/SPEI-NN/`, `download_log.csv`                          | GMID chain (SPEI-3 analysis in [scripts/SPEI-3/](scripts/SPEI-3/)); ~2 min per year file per connection |
+| 00b  | [00b_download_aridity_index.py](scripts/00b_download_aridity_index.py)               | Downloads the Global Aridity Index v3.1 (annual, ~1 km) and keeps the Afghanistan bbox                 | `data/input/aridity/ai_v31_yr_AFG.tif`                                            | Used only for the GMID QA check; no aridity mask in the analysis                 |
+| SPEI-3 / 01 | [SPEI-3/01_clip_spei3_gmid.py](scripts/SPEI-3/01_clip_spei3_gmid.py)          | Clips GMID best-fit SPEI-3 (1995–2024) to Afghanistan; −inf → −2.88, +inf → +2.88, all logged. `--scale 6` does the same for GMID SPEI-6 | `data/interim/SPEI-3_GMID_AFG_clipped/`, `data/interim/SPEI-6_GMID_AFG_clipped/`                                           | [WIP note](documentation/WIP_documentation/SPEI-3_01_clip_spei3_gmid.md)         |
+| SPEI-3 / 02 | [SPEI-3/02_drought_month_share.py](scripts/SPEI-3/02_drought_month_share.py)  | Drought-month share (SPEI ≤ −1.5, single months, no event rule): map, share per year with reported droughts, share by end month. `--season wet` (windows inside Oct–May), `no-dry` (drop windows mostly in Jun–Sep), `all`; `--scale 6` for SPEI-6 | `data/interim/SPEI-<3/6>_indicators/<label>/`, `results/figures/GMID/SPEI-<3/6>/` | [Note](documentation/WIP_documentation/GMID_drought_month_share.md): main runs SPEI-3 wet and SPEI-6 all |
 | 01   | [01_clip_spei6_gdo.py](scripts/01_clip_spei6_gdo.py)                                 | Clips the global SPEI-6 rasters to Afghanistan; sets −inf cells to −3.0 and logs them                  | `data/interim/SPEI-6_AFG_clipped/`                                                | [WIP note](documentation/WIP_documentation/01_clip_spei6_gdo.md)                 |
 | 02   | [02_qa_valid_month_count.py](scripts/02_qa_valid_month_count.py)                     | QA: valid months per pixel (does GDO mask desert pixels?)                                              | `data/interim/qa/`, `results/figures/qa/`                                         | All 1,126 pixels valid in all 360 months                                         |
 | 03   | [03_qa_spei_above_threshold.py](scripts/03_qa_spei_above_threshold.py)               | QA: mask of pixels with SPEI-6 > 3 (unstable fitting in deserts?)                                      | `data/interim/qa/`, `results/figures/qa/`                                         | 20 pixels in 5 months (2022, 2024), not in the deserts                           |
@@ -112,11 +118,16 @@ Run the scripts in order from the project root with the virtual environment acti
 Examples:
 
 ```powershell
+python scripts/00_download_gmid_spei.py                                # GMID best-fit SPEI-3 + SPEI-6, 1995–2024
 python scripts/01_clip_spei6_gdo.py
 python scripts/02_qa_valid_month_count.py
 python scripts/03_qa_spei_above_threshold.py --threshold 3
 python scripts/04_drought_recurrence_event_share.py                    # all months
 python scripts/04_drought_recurrence_event_share.py --end-months 3-6   # Mar–Jun end months (proposed main run)
+python scripts/SPEI-3/01_clip_spei3_gmid.py                           # GMID SPEI-3
+python scripts/SPEI-3/02_drought_month_share.py --season wet          # also: --season no-dry
+python scripts/SPEI-3/01_clip_spei3_gmid.py --scale 6                 # GMID SPEI-6
+python scripts/SPEI-3/02_drought_month_share.py --scale 6 --season all  # also: --scale 6 --season no-dry
 ```
 
 ## Documentation
@@ -147,7 +158,9 @@ python scripts/04_drought_recurrence_event_share.py --end-months 3-6   # Mar–J
 data/
   input/                    raw source data (git-ignored)
   interim/                  clipped rasters, QA and indicator rasters (git-ignored)
-scripts/                    processing scripts, numbered by step
+scripts/                    processing scripts, numbered by step (01–04: GDO SPEI-6)
+  figure_style.py           shared figure functions for the GMID scripts (same class bins in all maps)
+  SPEI-3/                   GMID analysis: SPEI-3 seasons and SPEI-6 all months (single drought months)
   old_myanmar_scripts/      Myanmar scripts the workflow is adapted from
 results/figures/            QA and indicator maps
 documentation/
