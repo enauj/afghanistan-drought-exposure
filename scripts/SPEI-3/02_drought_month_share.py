@@ -19,11 +19,10 @@ Definitions (per 0.1 deg pixel)
       already means a severe k-month accumulated deficit. No minimum run length is applied, for SPEI-3 or SPEI-6
       (the GDO SPEI-6 step 04 keeps its >= 3-month event rule for the Myanmar comparison).
     - Season: a set of end months, chosen by the months the SPEI window covers. Wet months are Oct-May, dry
-      months Jun-Sep (FEWS NET: precipitation Oct-May, mostly Jan-May; Jun-Sep is near rainless). Presets (--season):
+      months Jun-Sep (FEWS NET: precipitation Oct-May, mostly Jan-May; Jun-Sep is near rainless). The Jul-Aug
+      monsoon rain in the east is not handled separately. Presets (--season):
           wet      windows entirely in the wet season    SPEI-3: Dec-May (Oct-Dec .. Mar-May); SPEI-6: Mar-May
-          no-dry   all windows except those mostly in    SPEI-3: Nov-Jun (Sep-Nov .. Apr-Jun);
-                   dry months (> half of the window)     SPEI-6: Dec-Aug (Jul-Dec .. Mar-Aug)
-          all      every month
+          all      every month (no filter)
       or any custom list with --end-months (e.g. 12-5, 11-2, 3,4,5).
     - S_month = counted drought months / valid counted months (percent). Expected value in a stationary climate
       is about 6.7 % (P(Z <= -1.5)).
@@ -32,10 +31,8 @@ Definitions (per 0.1 deg pixel)
     - The earlier drought-year indicator (seasons with >= 1 drought month) was dropped (2026-12-04).
 
 Usage
-    python scripts/SPEI-3/02_drought_month_share.py --season wet                # SPEI-3, main run
-    python scripts/SPEI-3/02_drought_month_share.py --season no-dry
-    python scripts/SPEI-3/02_drought_month_share.py --scale 6 --season all      # SPEI-6, main run
-    python scripts/SPEI-3/02_drought_month_share.py --scale 6 --season no-dry
+    python scripts/SPEI-3/02_drought_month_share.py --season wet                # SPEI-3, wet season
+    python scripts/SPEI-3/02_drought_month_share.py --scale 6 --season all      # SPEI-6, all months
     python scripts/SPEI-3/02_drought_month_share.py --end-months 3-5 --threshold -1.0
 """
 
@@ -58,12 +55,13 @@ from figure_style import plot_by_month, plot_by_year, plot_maps  # noqa: E402
 
 DEFAULT_ADM0 = ROOT / "data" / "input" / "admin_boundaries" / "afg_admin_boundaries.shp" / "afg_admin0.shp"
 DEFAULT_ADM1 = ROOT / "data" / "input" / "admin_boundaries" / "afg_admin_boundaries.shp" / "afg_admin1.shp"
-SEASONS = ("wet", "no-dry", "all")
+SEASONS = ("wet", "all")
 DRY_MONTHS = {6, 7, 8, 9}  # near-rainless; wet season Oct-May (FEWS NET)
 MONTH_ABBR = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 U16_NODATA = 65535
 # Documented droughts by harvest year (FAO GIEWS, OCHA/ReliefWeb, FEWS NET); sources and regions in
 # documentation/WIP_documentation/GMID_drought_month_share.md. Shown as markers on the by-year charts.
+HIGHLIGHT_PCODES = ("AF24", "AF20")  # Daykundi, Samangan: yellow outline on the maps (as in the QGIS layout)
 REPORTED_DROUGHTS = {
     2000: "severe", 2001: "severe", 2004: "severe", 2006: "severe", 2008: "severe", 2011: "severe",
     2018: "severe", 2021: "severe", 2022: "severe",
@@ -102,10 +100,7 @@ def season_months(season: str, scale: int) -> list[int]:
     """End months of a preset season, in season order (a season that wraps over the year end starts before Jan)."""
     if season == "all":
         return list(range(1, 13))
-    if season == "wet":
-        keep = {m for m in range(1, 13) if not set(window_months(m, scale)) & DRY_MONTHS}
-    else:  # no-dry
-        keep = {m for m in range(1, 13) if 2 * len(set(window_months(m, scale)) & DRY_MONTHS) <= scale}
+    keep = {m for m in range(1, 13) if not set(window_months(m, scale)) & DRY_MONTHS}  # wet
     start = next(m for m in sorted(keep) if (m - 2) % 12 + 1 not in keep)
     return [(start + i - 1) % 12 + 1 for i in range(12) if (start + i - 1) % 12 + 1 in keep]
 
@@ -260,7 +255,7 @@ def main() -> None:
         map_title = f"How often is Afghanistan in severe drought? GMID SPEI-{k}"
         panel, ylabel = "Drought months (S_month), all months", "% of pixel-months"
     else:
-        name = {"wet": "wet season", "no-dry": "dry-season windows excluded"}.get(args.season, "custom season")
+        name = "wet season" if args.season == "wet" else "custom season"
         season_txt = f"{MONTH_ABBR[months[0] - 1]}–{MONTH_ABBR[months[-1] - 1]} end months"
         subtitle = (f"SPEI-{k} ≤ {args.threshold:g}, {season_txt} "
                     f"({k}-month windows {window(months[0], k)} to {window(months[-1], k)})")
@@ -268,7 +263,8 @@ def main() -> None:
         panel, ylabel = f"Drought months (S_month), {name}", "% of counted pixel-months"
     plot_maps([(f32(s_month), panel, subtitle)], extent, adm0, adm1, title=map_title,
               cbar_label=f"% of {'' if args.season == 'all' else 'counted '}months, {period}", footer=footer,
-              path=args.fig_dir / f"{label}_maps.png")
+              path=args.fig_dir / f"{label}_maps.png",
+              highlight=adm1[adm1.adm1_pcode.isin(HIGHLIGHT_PCODES)], highlight_label="adm1_name")
     plot_by_year(years, by_year.drought_month_share_percent.to_numpy(), expected,
                  args.fig_dir / f"{label}_by_year.png",
                  title=f"Share of Afghanistan in severe drought per year, GMID SPEI-{k} ≤ {args.threshold:g}, {season_txt}",

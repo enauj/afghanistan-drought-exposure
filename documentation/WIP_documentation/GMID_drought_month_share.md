@@ -25,29 +25,26 @@ Each monthly SPEI value covers a window that **ends** in that month. SPEI-3 for 
 - **Wet season, Oct–May.** FEWS NET gives precipitation as Oct–May, mostly Jan–May. The calendar shows winter rains Jan–Mar and spring rains Mar–May, reaching into June at high elevation. These rains and snow decide the rainfed wheat harvest (May–Aug, depending on elevation), spring pasture and the snowmelt for irrigation.
 - **Dry season, Jun–Sep.** It hardly rains. SPEI over these months is driven mainly by heat and evaporation, and by very small absolute differences in rain. Summer crops are irrigated with snowmelt, which SPEI does not capture.
 
-Two filters follow from this. The **wet** filter keeps only windows that lie entirely in the wet season. The **no-dry** filter keeps every window except those that are mostly dry months.
+Two runs follow from this:
 
-| Run        | Rule                                                  | SPEI-3 end months (windows) | SPEI-6 end months (windows) |
-|------------|-------------------------------------------------------|-----------------------------|-----------------------------|
-| **wet**    | window entirely in Oct–May                            | Dec–May (Oct–Dec … Mar–May) | Mar–May (Oct–Mar … Dec–May) |
-| **no-dry** | drop windows with more than half dry months (Jun–Sep) | Nov–Jun (Sep–Nov … Apr–Jun) | Dec–Aug (Jul–Dec … Mar–Aug) |
-| **all**    | every month                                           | —                           | Jan–Dec                     |
+| Run | Months counted | End months (windows) | Question it answers |
+|---|---|---|---|
+| **SPEI-3 wet season** | windows entirely in Oct–May | Dec–May (Oct–Dec … Mar–May) | How often do the agriculturally relevant rains fail? |
+| **SPEI-6 all months** | no filter | Jan–Dec | How often is there a severe 6-month water deficit at any time of year? |
 
-- **Main runs:** SPEI-3 wet (agricultural drought in the wet season) and SPEI-6 all months.
-- **The no-dry runs are a sensitivity check.** They give nearly the same map as the main runs: Spearman 0.95 for SPEI-3 wet vs no-dry, and 0.94 for SPEI-6 all vs no-dry.
 - **If the wet season is taken as Oct–Apr instead of Oct–May,** the SPEI-3 wet run becomes Dec–Apr. May is kept here because the spring rains (Mar–May) matter most for rainfed wheat and pasture.
 - **A wrapping season belongs to the year of its last month.** For example, Dec 2017–May 2018 counts as 2018, which is also the harvest year.
+- **The east is an exception** (Nangarhar, Kunar, Khost, Paktya). It also gets monsoon rain in Jul–Aug, which the national wet-season definition leaves out. This is kept as a known limitation, not handled separately.
+- **Dropping only the dry months gives the same picture.** A test that kept every window except those mostly in Jun–Sep (SPEI-3 Nov–Jun, SPEI-6 Dec–Aug) ranked pixels almost exactly like the wet-season and all-month runs (Spearman 0.95 and 0.94). The test was dropped.
 
 ## Results
 
 | Run                    | Mean S_month (range) | Five driest years (national share)                              |
 |------------------------|----------------------|-----------------------------------------------------------------|
 | SPEI-3 wet, Dec–May    | 11.9 % (2.2–22.2 %)  | 2000 (39 %), 2021 (39 %), 2018 (37 %), 2004 (31 %), 2022 (27 %) |
-| SPEI-3 no-dry, Nov–Jun | 10.9 % (2.9–19.2 %)  | 2000, 2021, 2018, 2001, 2004                                    |
 | SPEI-6 all months      | 10.9 % (1.7–18.6 %)  | 2021 (39 %), 2000 (38 %), 2018 (38 %), 2001 (33 %), 2004 (23 %) |
-| SPEI-6 no-dry, Dec–Aug | 11.8 % (2.2–20.4 %)  | 2018, 2000, 2021, 2001, 2004                                    |
 
-- **All runs are above the 6.7 % expected** for a stable climate, so 1995–2024 was drier than the 1980–2020 baseline.
+- **Both runs are above the 6.7 % expected** for a stable climate, so 1995–2024 was drier than the 1980–2020 baseline.
 - **Highest province means:** the north-west and west (Badghis, Faryab, Herat), the central highlands (Ghor, Daykundi) and, in SPEI-6, the north (Kunduz, Balkh). They lie at 12–14 %.
 - **Lowest province means:** Badakhshan and the east and south-east (Paktika, Kabul, Logar, Kapisa), at 7.5–11 %.
 - **SPEI-3 wet and SPEI-6 all rank pixels in a similar order** (Spearman 0.73).
@@ -60,7 +57,7 @@ Two filters follow from this. The **wet** filter keeps only windows that lie ent
 
 ![SPEI-6 all months, per year](../../results/figures/GMID/SPEI-6/SPEI-6_all_months_below_-1.5_by_year.png)
 
-The no-dry runs and the charts by end month are in [results/figures/GMID/](../../results/figures/GMID/).
+The charts by end month are in [results/figures/GMID/](../../results/figures/GMID/).
 
 ## Check against reported droughts
 
@@ -115,7 +112,7 @@ Sources: [FAO GIEWS country brief archive](https://www.fao.org/giews/countrybrie
 ## Open points
 
 - **Validate at province or district level,** not only nationally. Regional droughts such as 2006 and 2011 are diluted in the national share.
-- **The east** (Nangarhar, Kunar, Khost) gets monsoon rain in Jul–Aug, which the national dry-season definition ignores.
+- **The east** (Nangarhar, Kunar, Khost, Paktya) gets monsoon rain in Jul–Aug, which the wet-season run does not count.
 - **Irrigated areas** depend on upstream snowmelt, which local SPEI does not measure.
 
 ## Outputs
@@ -130,7 +127,5 @@ Sources: [FAO GIEWS country brief archive](https://www.fao.org/giews/countrybrie
 python scripts/SPEI-3/01_clip_spei3_gmid.py
 python scripts/SPEI-3/01_clip_spei3_gmid.py --scale 6
 python scripts/SPEI-3/02_drought_month_share.py --season wet
-python scripts/SPEI-3/02_drought_month_share.py --season no-dry
 python scripts/SPEI-3/02_drought_month_share.py --scale 6 --season all
-python scripts/SPEI-3/02_drought_month_share.py --scale 6 --season no-dry
 ```

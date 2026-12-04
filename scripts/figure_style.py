@@ -13,18 +13,22 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.colors as mcolors  # noqa: E402
+import matplotlib.patheffects as pe  # noqa: E402
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 BINS = np.arange(0, 22.5, 2.5)
 BAR_COLOR = "#c2562b"
 NOTE_COLOR = "#555555"
+HIGHLIGHT_COLOR = "#ffff00"
 
 
 def plot_maps(panels: list[tuple[np.ndarray, str, str]], extent: tuple, adm0, adm1, title: str, cbar_label: str,
-              footer: str, path: Path) -> None:
+              footer: str, path: Path, highlight=None, highlight_label: str | None = None) -> None:
     """One map per panel (data in percent, panel title, subtitle) with a shared classed colour bar.
-    The panel title gets a third line with the national mean and range of the data."""
+    The panel title gets a third line with the national mean and range of the data.
+    highlight: optional GeoDataFrame of polygons drawn with a yellow outline on top, labelled with the
+    highlight_label column if given."""
     cmap = plt.get_cmap("OrRd", len(BINS))
     norm = mcolors.BoundaryNorm(BINS, cmap.N, extend="max")
     width = 6.8 * len(panels) + 1.2
@@ -36,6 +40,14 @@ def plot_maps(panels: list[tuple[np.ndarray, str, str]], extent: tuple, adm0, ad
             adm1.boundary.plot(ax=ax, color="white", linewidth=0.5)
         if adm0 is not None:
             adm0.boundary.plot(ax=ax, color="#333333", linewidth=0.9)
+        if highlight is not None:
+            highlight.boundary.plot(ax=ax, color=HIGHLIGHT_COLOR, linewidth=2.2)
+            if highlight_label:
+                for _, row in highlight.iterrows():
+                    pt = row.geometry.representative_point()
+                    ax.annotate(row[highlight_label], (pt.x, pt.y), ha="center", va="center", fontsize=9,
+                                fontweight="bold", color="black",
+                                path_effects=[pe.withStroke(linewidth=2.5, foreground="white")])
         ax.set_axis_off()
         vals = data[np.isfinite(data)]
         ax.set_title(f"{head}\n{sub}\nmean {vals.mean():.1f} %, range {vals.min():.1f}-{vals.max():.1f} %",

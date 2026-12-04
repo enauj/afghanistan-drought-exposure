@@ -48,4 +48,4 @@ Folder: `data/interim/SPEI-3_GMID_AFG_clipped/`
 
 ## Next steps
 
-Done in [GMID_drought_month_share.md](GMID_drought_month_share.md): single drought months (no event rule), seasons `wet` and `no-dry` derived from the FEWS NET calendar.
+Done in [GMID_drought_month_share.md](GMID_drought_month_share.md): single drought months (no event rule), SPEI-3 wet season (from the FEWS NET calendar) and SPEI-6 all months.
